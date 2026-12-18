@@ -123,6 +123,8 @@ class Mxfp4MoeBackend(Enum):
     AITER = "AITER_MXFP4_BF16"
     # W4A16: aiter Triton moe_gemm_a16w4 kernel (gfx942/gfx950/gfx1250)
     AITER_TRITON_MXFP4_BF16 = "AITER_TRITON_MXFP4_BF16"
+    # ML5 (Mistral 5) non-gated clamped-ReLU^2 experts: aiter a8w4 (gfx950)
+    AITER_ML5_MXFP4_MXFP8 = "AITER_ML5_MXFP4_MXFP8"
     # W4A16 interface: aiter FlyDSL SiTU MoE (gfx1250), fp8/fp4 acts internally
     AITER_FLYDSL_MXFP4_BF16 = "AITER_FLYDSL_MXFP4_BF16"
     AITER_MXFP4_FP8 = "AITER_MXFP4_FP8"  # W4A8: triton kernel
@@ -156,6 +158,7 @@ TRITON_BACKENDS = (
     Mxfp4MoeBackend.TRITON_UNFUSED,
     # aiter Triton W4A16 shares the triton_kernels weight format
     Mxfp4MoeBackend.AITER_TRITON_MXFP4_BF16,
+    Mxfp4MoeBackend.AITER_ML5_MXFP4_MXFP8,
 )
 
 
@@ -304,6 +307,13 @@ def backend_to_kernel_cls(
 
         return [AiterW4A16ExpertsMonolithic]
 
+    elif backend == Mxfp4MoeBackend.AITER_ML5_MXFP4_MXFP8:
+        from vllm.models.mistral.mistral_large5.nvidia.aiter_mxfp4_mxfp8_relu2_moe import (  # noqa: E501
+            AiterMxfp4Mxfp8ClampedReLU2Experts,
+        )
+
+        return [AiterMxfp4Mxfp8ClampedReLU2Experts]
+
     elif backend == Mxfp4MoeBackend.AITER_MXFP4_FP8:
         from vllm.model_executor.layers.fused_moe.experts.aiter_mxfp4_w4a8_moe import (
             AiterW4A8ExpertsMonolithic,
@@ -391,6 +401,7 @@ def map_mxfp4_backend(runner_backend: MoEBackend) -> list[Mxfp4MoeBackend]:
             Mxfp4MoeBackend.AITER_TRITON_MXFP4_MXFP4,
         ],
         "aiter_triton_mxfp4_bf16": [Mxfp4MoeBackend.AITER_TRITON_MXFP4_BF16],
+        "aiter_ml5_mxfp4_mxfp8": [Mxfp4MoeBackend.AITER_ML5_MXFP4_MXFP8],
         "aiter_mxfp4_fp8": [Mxfp4MoeBackend.AITER_MXFP4_FP8],
         "aiter_triton_mxfp4_mxfp4": [Mxfp4MoeBackend.AITER_TRITON_MXFP4_MXFP4],
         "aiter_mxfp4_mxfp4": [Mxfp4MoeBackend.AITER_MXFP4_MXFP4],
@@ -458,6 +469,7 @@ def _get_priority_backends() -> list[Mxfp4MoeBackend]:
     """
     if current_platform.is_rocm():
         return [
+            Mxfp4MoeBackend.AITER_ML5_MXFP4_MXFP8,
             Mxfp4MoeBackend.AITER_MXFP4_MXFP8,
             Mxfp4MoeBackend.AITER_MXFP4_BF16,
             Mxfp4MoeBackend.EMULATION,
@@ -1959,6 +1971,7 @@ def make_mxfp4_moe_quant_config(
         Mxfp4MoeBackend.AITER_MXFP4_MXFP8,
         Mxfp4MoeBackend.AITER_FLYDSL_MXFP4_BF16,
         Mxfp4MoeBackend.AITER_TRITON_MXFP4_BF16,
+        Mxfp4MoeBackend.AITER_ML5_MXFP4_MXFP8,
         Mxfp4MoeBackend.CPU,
     ) or (
         mxfp4_backend == Mxfp4MoeBackend.XPU
