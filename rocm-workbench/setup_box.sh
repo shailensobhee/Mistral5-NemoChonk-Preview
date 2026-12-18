@@ -6,6 +6,7 @@
 #   $W/aiter-src   ROCm/aiter fork, branch relu2-tanh-clamp-a8w4-epilogue (fused epilogue hook)
 #   $W/hf          HF cache (weights are re-downloaded, never modified by this work)
 set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)   # resolve before any cd
 W=${W:?set W to the work dir}
 MODELS=${1:-nano}
 # image digest the published results were produced with (nightly tag moves)
@@ -15,8 +16,7 @@ mkdir -p $W/logs $W/bench $W/hf
 cd $W
 [ -d fork ] || git clone -b rocm-mi300x-mi350x https://github.com/shailensobhee/Mistral5-NemoChonk-Preview fork
 [ -d aiter-src ] || git clone --filter=blob:none -b relu2-tanh-clamp-a8w4-epilogue https://github.com/shailensobhee/aiter aiter-src
-HERE=$(cd "$(dirname "$0")" && pwd)
-cp -n $HERE/scripts/*.sh $HERE/scripts/*.py $W/ 2>/dev/null || true
+cp -n $HERE/scripts/*.sh $HERE/scripts/*.py $W/
 
 # weights: host-side hf CLI in a venv (unmodified upstream checkpoints, so a re-download is exact)
 [ -x $W/venv/bin/hf ] || { python3 -m venv $W/venv && $W/venv/bin/pip -q install -U "huggingface_hub[hf_xet]"; }
