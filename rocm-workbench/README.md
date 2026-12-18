@@ -18,6 +18,7 @@ Lives on branch `rocm-mi350x-workbench` (on top of `rocm-mi300x-mi350x`) so the 
 ```
 git clone -b rocm-mi350x-workbench https://github.com/shailensobhee/Mistral5-NemoChonk-Preview wb
 W=/data/$USER/nemo bash wb/rocm-workbench/setup_box.sh nano     # or flash | both
+HF=$HOME/nemo-hf W=... bash wb/rocm-workbench/setup_box.sh both  # weights on another disk (Flash = 241G)
 ```
 
 Then, inside the container (`/work` = `$W`):
