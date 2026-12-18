@@ -9,15 +9,21 @@ class the MXFP4 oracle falls back to OCP-MX emulation (dequantize-on-the-fly).
 This runs both expert GEMMs on AITER's native gfx950 `moe_gemm_a8w4` kernel
 (MXFP4 weights, MXFP8 e4m3 activations with E8M0 1x32 scales). That is the same
 numeric scheme the CUDA path serves (`mistral_*_mxfp4_mxfp8_routed_experts`).
-The activation runs between the GEMMs, followed by a dynamic MXFP8 requant.
 
-Set VLLM_ML5_ROCM_NATIVE_MXFP4=0 to disable and fall back to emulation (A/B).
+When the installed AITER exposes `moe_gemm_a8w4(relu2_tanh_clamp_limit=...)`,
+the activation and the MXFP8 requant run in GEMM1's epilogue (one kernel, the
+bf16 intermediate never reaches HBM). Older AITER builds run the activation and
+a dynamic MXFP8 requant between the two GEMMs instead.
+
+Set VLLM_ROCM_USE_AITER_ML5_MXFP4=0 to fall back to OCP-MX emulation.
 """
 
-import os
+import functools
+import inspect
 
 import torch
 
+import vllm.envs as envs
 import vllm.model_executor.layers.fused_moe.modular_kernel as mk
 from vllm._aiter_ops import rocm_aiter_ops
 from vllm.model_executor.layers.fused_moe.activation import MoEActivation
@@ -33,12 +39,17 @@ __all__ = ["AiterMxfp4Mxfp8ClampedReLU2Experts", "ml5_a8w4_moe_forward"]
 
 
 def native_enabled() -> bool:
-    return os.environ.get("VLLM_ML5_ROCM_NATIVE_MXFP4", "1") != "0"
+    return envs.VLLM_ROCM_USE_AITER_ML5_MXFP4
 
 
-def fused_act_enabled() -> bool:
-    # VLLM_ML5_ROCM_FUSED_ACT=0 -> separate bf16 activation + requant (A/B).
-    return os.environ.get("VLLM_ML5_ROCM_FUSED_ACT", "1") != "0"
+@functools.cache
+def aiter_has_fused_relu2() -> bool:
+    """Whether AITER's a8w4 MoE GEMM has the clamped-ReLU^2 epilogue."""
+    try:
+        from aiter.ops.triton.moe.moe_op_gemm_a8w4 import moe_gemm_a8w4
+    except ImportError:
+        return False
+    return "relu2_tanh_clamp_limit" in inspect.signature(moe_gemm_a8w4).parameters
 
 
 def _raw(t):
@@ -118,8 +129,12 @@ def ml5_a8w4_moe_forward(
     swizzle_mx_scale: str | None = None,
     w1_bias: torch.Tensor | None = None,
     w2_bias: torch.Tensor | None = None,
+    fuse_act: bool | None = None,
 ) -> torch.Tensor:
-    """hidden (M,K) bf16 -> (M,H) bf16. Weights: [E,K/2,N] column-major MXFP4."""
+    """Hidden (M,K) bf16 -> (M,H) bf16. Weights: [E,K/2,N] column-major MXFP4.
+
+    fuse_act: None = fuse the activation into GEMM1 when AITER supports it.
+    """
     from aiter.ops.triton.moe.moe_op_gemm_a8w4 import moe_gemm_a8w4
     from aiter.ops.triton.quant import dynamic_mxfp8_quant
 
@@ -140,14 +155,12 @@ def ml5_a8w4_moe_forward(
     src = (gather_idx.to(torch.long) // topk_ids.shape[1]).clamp_(0, x_q.shape[0] - 1)
     x_q, x_s = x_q[src], x_s[src]
 
-    if fused_act_enabled():
+    if fuse_act is None:
+        fuse_act = aiter_has_fused_relu2()
+    if fuse_act:
         # One kernel: GEMM1 -> clamped ReLU^2 -> MXFP8 (e4m3 + e8m0 1x32) in
         # the epilogue; the bf16 intermediate never touches HBM.
-        from vllm.models.mistral.mistral_large5.nvidia._aiter_a8w4_ml5 import (
-            moe_gemm_a8w4_ml5,
-        )
-
-        h_q, h_s = moe_gemm_a8w4_ml5(
+        h_q, h_s = moe_gemm_a8w4(
             x_q,
             w1_data,
             x_s,
@@ -160,7 +173,7 @@ def ml5_a8w4_moe_forward(
             swizzle_mx_scale=swizzle_mx_scale,
             apply_swiglu=False,
             out_mx_quant=True,
-            relu2_clamp=float(clamp),
+            relu2_tanh_clamp_limit=float(clamp),
         )
     else:
         h = moe_gemm_a8w4(
