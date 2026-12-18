@@ -175,14 +175,22 @@ class MistralLarge5MTPDecoderLayer(nn.Module):
         else:
             normed_attn, residual = self.input_layernorm(hidden_states, residual)
 
-        shortcut_in = residual if self.has_shortcut else None
+        # The shortcut reads the PRE-attention residual. post_attention_layernorm
+        # is fused_add_rms_norm.maybe_inplace, which donates (may overwrite)
+        # `residual`, so normalize the shortcut BEFORE that op rather than
+        # aliasing `residual` past it (vLLM IR inplace_functionalization
+        # rejects the alias, and in eager it would read residual + attn_out).
+        routed_in_shortcut: torch.Tensor | None = None
+        if self.has_shortcut and isinstance(self.mlp, MistralLatentMoE):
+            assert self.mlp.shortcut_norm is not None
+            routed_in_shortcut = self.mlp.shortcut_norm(residual)
         attn_out = self.self_attn(normed_attn)
         normed_ffn, residual = self.post_attention_layernorm(attn_out, residual)
 
         if isinstance(self.mlp, MistralLatentMoE):
             if self.has_shortcut:
-                assert shortcut_in is not None and self.mlp.shortcut_norm is not None
-                routed_in = self.mlp.shortcut_norm(shortcut_in)
+                assert routed_in_shortcut is not None
+                routed_in = routed_in_shortcut
             else:
                 routed_in = normed_ffn
             routed_out, shared_out = self.mlp(normed_ffn, routed_in, routed_in)
