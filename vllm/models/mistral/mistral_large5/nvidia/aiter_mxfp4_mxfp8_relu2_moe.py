@@ -36,6 +36,11 @@ def native_enabled() -> bool:
     return os.environ.get("VLLM_ML5_ROCM_NATIVE_MXFP4", "1") != "0"
 
 
+def fused_act_enabled() -> bool:
+    # VLLM_ML5_ROCM_FUSED_ACT=0 -> separate bf16 activation + requant (A/B).
+    return os.environ.get("VLLM_ML5_ROCM_FUSED_ACT", "1") != "0"
+
+
 def _raw(t):
     if t is None or isinstance(t, torch.Tensor):
         return t
@@ -135,22 +140,45 @@ def ml5_a8w4_moe_forward(
     src = (gather_idx.to(torch.long) // topk_ids.shape[1]).clamp_(0, x_q.shape[0] - 1)
     x_q, x_s = x_q[src], x_s[src]
 
-    h = moe_gemm_a8w4(
-        x_q,
-        w1_data,
-        x_s,
-        w1_scale,
-        None,
-        None,
-        w1_bias,
-        routing_data,
-        gather_indx=None,
-        swizzle_mx_scale=swizzle_mx_scale,
-        out_dtype=torch.bfloat16,
-        apply_swiglu=False,
-    )
-    h = clamped_relu2_bf16(h, clamp)
-    h_q, h_s = dynamic_mxfp8_quant(h, quant_dtype=torch.float8_e4m3fn)
+    if fused_act_enabled():
+        # One kernel: GEMM1 -> clamped ReLU^2 -> MXFP8 (e4m3 + e8m0 1x32) in
+        # the epilogue; the bf16 intermediate never touches HBM.
+        from vllm.models.mistral.mistral_large5.nvidia._aiter_a8w4_ml5 import (
+            moe_gemm_a8w4_ml5,
+        )
+
+        h_q, h_s = moe_gemm_a8w4_ml5(
+            x_q,
+            w1_data,
+            x_s,
+            w1_scale,
+            None,
+            None,
+            w1_bias,
+            routing_data,
+            gather_indx=None,
+            swizzle_mx_scale=swizzle_mx_scale,
+            apply_swiglu=False,
+            out_mx_quant=True,
+            relu2_clamp=float(clamp),
+        )
+    else:
+        h = moe_gemm_a8w4(
+            x_q,
+            w1_data,
+            x_s,
+            w1_scale,
+            None,
+            None,
+            w1_bias,
+            routing_data,
+            gather_indx=None,
+            swizzle_mx_scale=swizzle_mx_scale,
+            out_dtype=torch.bfloat16,
+            apply_swiglu=False,
+        )
+        h = clamped_relu2_bf16(h, clamp)
+        h_q, h_s = dynamic_mxfp8_quant(h, quant_dtype=torch.float8_e4m3fn)
     return moe_gemm_a8w4(
         h_q,
         w2_data,
