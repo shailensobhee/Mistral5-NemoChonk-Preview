@@ -1,0 +1,20 @@
+ab-vendored c=1 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         104.09    
+Mean TTFT (ms):                          385.92    
+Mean TPOT (ms):                          8.87      
+ab-vendored c=4 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         365.09    
+Mean TTFT (ms):                          565.92    
+Mean TPOT (ms):                          9.68      
+ab-vendored c=16 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         989.93    
+Mean TTFT (ms):                          1200.91   
+Mean TPOT (ms):                          13.05     
+ab-vendored c=64 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         1651.69   
+Mean TTFT (ms):                          10510.18  
+Mean TPOT (ms):                          16.73     

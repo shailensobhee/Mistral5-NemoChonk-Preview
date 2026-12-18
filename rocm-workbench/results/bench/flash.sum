@@ -1,0 +1,20 @@
+flash c=1 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         146.96    
+Mean TTFT (ms):                          468.96    
+Mean TPOT (ms):                          5.90      
+flash c=4 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         428.32    
+Mean TTFT (ms):                          879.88    
+Mean TPOT (ms):                          7.55      
+flash c=16 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         994.78    
+Mean TTFT (ms):                          1214.50   
+Mean TPOT (ms):                          13.32     
+flash c=64 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         1485.96   
+Mean TTFT (ms):                          10218.85  
+Mean TPOT (ms):                          21.70     

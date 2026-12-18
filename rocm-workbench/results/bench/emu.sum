@@ -1,0 +1,20 @@
+emu c=1 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         79.16     
+Mean TTFT (ms):                          706.05    
+Mean TPOT (ms):                          11.27     
+emu c=4 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         223.54    
+Mean TTFT (ms):                          645.03    
+Mean TPOT (ms):                          16.41     
+emu c=16 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         509.11    
+Mean TTFT (ms):                          1162.42   
+Mean TPOT (ms):                          28.05     
+emu c=64 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         1121.11   
+Mean TTFT (ms):                          2745.79   
+Mean TPOT (ms):                          49.27     

@@ -1,0 +1,20 @@
+native c=1 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         97.72     
+Mean TTFT (ms):                          536.42    
+Mean TPOT (ms):                          8.92      
+native c=4 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         306.34    
+Mean TTFT (ms):                          884.83    
+Mean TPOT (ms):                          10.97     
+native c=16 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         793.61    
+Mean TTFT (ms):                          1579.88   
+Mean TPOT (ms):                          16.36     
+native c=64 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         1382.26   
+Mean TTFT (ms):                          6441.65   
+Mean TPOT (ms):                          32.65     

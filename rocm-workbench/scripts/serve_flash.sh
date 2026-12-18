@@ -1,0 +1,2 @@
+export HIP_VISIBLE_DEVICES=${GPUS:-4,5,6,7} VLLM_ROCM_USE_AITER=1 HF_HOME=/work/hf
+vllm serve $(ls -d /work/hf/hub/models--mistralai--NemoChonk-Flash-422B-A24B-Preview/snapshots/*/) --served-model-name flash --port ${PORT:-8013} --tokenizer-mode mistral --config-format mistral --load-format mistral --speculative-config.method mtp --speculative-config.num_speculative_tokens 3 --reasoning-parser mistral --tool-call-parser mistral --enable-auto-tool-choice --tensor-parallel-size ${TP:-4} --max-model-len ${MAXLEN:-1048576} "$@"

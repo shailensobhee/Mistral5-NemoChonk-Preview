@@ -1,0 +1,20 @@
+aiterhook c=1 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         104.11    
+Mean TTFT (ms):                          524.60    
+Mean TPOT (ms):                          8.60      
+aiterhook c=4 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         312.75    
+Mean TTFT (ms):                          781.61    
+Mean TPOT (ms):                          10.61     
+aiterhook c=16 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         841.34    
+Mean TTFT (ms):                          1521.88   
+Mean TPOT (ms):                          15.52     
+aiterhook c=64 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         1453.17   
+Mean TTFT (ms):                          9017.22   
+Mean TPOT (ms):                          25.26     

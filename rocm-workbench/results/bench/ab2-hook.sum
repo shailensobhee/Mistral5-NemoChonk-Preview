@@ -1,0 +1,20 @@
+ab2-hook c=1 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         106.47    
+Mean TTFT (ms):                          383.84    
+Mean TPOT (ms):                          8.66      
+ab2-hook c=4 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         347.84    
+Mean TTFT (ms):                          594.13    
+Mean TPOT (ms):                          9.90      
+ab2-hook c=16 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         995.63    
+Mean TTFT (ms):                          1141.09   
+Mean TPOT (ms):                          12.97     
+ab2-hook c=64 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         1649.94   
+Mean TTFT (ms):                          10625.10  
+Mean TPOT (ms):                          16.68     
