@@ -87,6 +87,9 @@ __all__ = [
 _active_sp: ContextVar["SPResidual | None"] = ContextVar(
     "mistral_large5_active_sp_residual", default=None
 )
+# Plain module flag Dynamo can guard on: torch < 2.14 cannot trace
+# ContextVar.get, and the SP residual is never entered on 1-GPU / ROCm.
+_SP_EVER_ACTIVE = False
 
 
 def call_row_parallel(
@@ -94,7 +97,7 @@ def call_row_parallel(
     x: torch.Tensor | QuantizedActivation,
 ) -> tuple[torch.Tensor, nn.Parameter | None]:
     """Run `linear(x)`, or fused SM100 GEMM+RS when active in SP residual."""
-    active = _active_sp.get()
+    active = _active_sp.get() if _SP_EVER_ACTIVE else None
     if active is not None and linear in active.fused_linears:
         if isinstance(x, torch.Tensor):
             if x.ndim > 2:
@@ -111,7 +114,7 @@ def maybe_scatter_sublayer(
     scatter: Callable[[torch.Tensor], torch.Tensor],
 ) -> torch.Tensor:
     """Reduce-scatter `x` unless `module`'s output projection already fused GEMM+RS."""
-    active = _active_sp.get()
+    active = _active_sp.get() if _SP_EVER_ACTIVE else None
     if active is not None and module in active.scattered_modules:
         return x
     return scatter(x)
@@ -384,6 +387,8 @@ class SPResidual:
     @contextlib.contextmanager
     def active(self) -> Iterator[None]:
         """Switch sublayers to fused GEMM+RS / partial-sum mode for one step."""
+        global _SP_EVER_ACTIVE
+        _SP_EVER_ACTIVE = True
         token = _active_sp.set(self)
         for linear in self._toggle_linears:
             linear.reduce_results = False

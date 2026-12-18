@@ -499,6 +499,10 @@ class MistralModelOptMxfp4Mxfp8RoutedExpertsConfig(ModelOptMxFp8Config):
         self, layer: torch.nn.Module, prefix: str
     ) -> QuantizeMethodBase | None:
         if isinstance(layer, RoutedExperts) and not self.is_layer_excluded(prefix):
+            if current_platform.is_rocm() and self.packed_routed_experts:
+                # ROCm: no CuTe-DSL. Use the generic MXFP4 MoE oracle
+                # (AITER on gfx950, OCP-MX emulation on gfx942).
+                return Mxfp4MoEMethod(moe=layer.moe_config)
             if current_platform.is_device_capability(90):
                 if self.packed_routed_experts:
                     return Mxfp4MoEMethod(moe=layer.moe_config)

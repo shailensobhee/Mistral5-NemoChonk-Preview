@@ -168,6 +168,30 @@ class OCP_MXQuantizationEmulationTritonExperts(TritonExperts):
     def quant_dtype(self) -> torch.dtype | str | None:
         return self._quant_dtype
 
+    @staticmethod
+    def _supports_activation(activation: MoEActivation) -> bool:
+        # Mistral 5 (ML5) routed experts use a tanh-clamped squared ReLU.
+        return activation == MoEActivation.CLAMPED_RELU2_NO_MUL or (
+            TritonExperts._supports_activation(activation)
+        )
+
+    def activation(
+        self,
+        activation: MoEActivation,
+        output: torch.Tensor,
+        input: torch.Tensor,
+        **kwargs,
+    ) -> None:
+        if activation == MoEActivation.CLAMPED_RELU2_NO_MUL:
+            clamp_scale = self.moe_config.activation_clamped_relu2_limit
+            assert clamp_scale is not None, (
+                "clamped_relu2_no_mul needs activation_clamped_relu2_limit"
+            )
+            clamped = clamp_scale * torch.tanh(input.float() / clamp_scale)
+            output.copy_(torch.relu(clamped.to(input.dtype)).square())
+            return
+        super().activation(activation, output, input, **kwargs)
+
     @property
     def expects_unquantized_inputs(self) -> bool:
         return True

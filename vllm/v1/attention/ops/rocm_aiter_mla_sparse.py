@@ -837,6 +837,9 @@ def _accepts_parameters(function: Callable, required: set[str]) -> bool:
     )
 
 
+_PAGED_MQA_HEAD_TILE = 32
+
+
 def rocm_fp8_paged_mqa_logits(
     q_fp8: torch.Tensor,
     kv_cache_fp8: torch.Tensor,
@@ -901,6 +904,18 @@ def rocm_fp8_paged_mqa_logits(
 
     if rocm_aiter_ops.is_enabled() or rocm_aiter_ops.is_rdna_aiter_enabled():
         aiter_paged_mqa_logits_module = paged_mqa_logits_module()
+
+    if aiter_paged_mqa_logits_module is not None and q_fp8.shape[2] % _PAGED_MQA_HEAD_TILE != 0:
+        # AITER's Gluon paged-logits kernel sets ChunkQ = num_heads and needs
+        # ValQMPerThread = ChunkQ // (4 warps * 64 lanes // (D // 16)) to be a
+        # power of two >= 1, i.e. num_heads % 32 == 0 at D=128 on gfx942. Indexers with fewer heads (Mistral 5 NemoChonk: 4) are
+        # zero-padded: logits = sum_h relu(q_h . k * s) * w_h, so a zero
+        # (q_h, w_h) head adds exactly 0. Shapes stay static (graph-safe).
+        pad_h = (-q_fp8.shape[2]) % _PAGED_MQA_HEAD_TILE
+        q_fp8 = torch.nn.functional.pad(
+            q_fp8.view(torch.uint8), (0, 0, 0, pad_h)
+        ).view(q_fp8.dtype)
+        weights = torch.nn.functional.pad(weights, (0, pad_h)).contiguous()
 
     if aiter_paged_mqa_logits_module is not None:
         # gfx1250 needs a preshuffled indexer K cache when block_size > 1;
@@ -1089,7 +1104,9 @@ def rocm_fp8_mqa_logits(
 
     k_fp8, scale = kv
 
-    if _ON_GFX942 and rocm_aiter_ops.is_enabled():
+    # FlyDSL's gfx942 variants need num_heads % 16 == 0 (MFMA_M). Indexers with
+    # fewer heads (Mistral 5 NemoChonk: 4) fall through to AITER Triton.
+    if _ON_GFX942 and rocm_aiter_ops.is_enabled() and q.shape[1] % 16 == 0:
         from aiter.ops.flydsl import flydsl_fp8_mqa_logits
 
         return flydsl_fp8_mqa_logits(

@@ -689,6 +689,9 @@ class RocmPlatform(Platform):
         "online",
         "gpt_oss_mxfp4",
         "inkling2",
+        # Mistral 5 NemoChonk (ML5): MXFP8 trunk + packed MXFP4 routed experts.
+        "mistral_modelopt_mxfp8_mxfp4_mxfp8_routed_experts",
+        "mistral_bf16_mxfp4_mxfp8_routed_experts",
     ]
 
     @classmethod
