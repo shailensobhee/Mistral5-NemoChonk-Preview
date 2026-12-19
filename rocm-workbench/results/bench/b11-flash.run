@@ -1,0 +1,21 @@
+b11-flash-fused c=1 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         146.74    
+Mean TTFT (ms):                          472.79    
+Mean TPOT (ms):                          5.90      
+b11-flash-fused c=4 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         429.26    
+Mean TTFT (ms):                          661.77    
+Mean TPOT (ms):                          7.91      
+b11-flash-fused c=16 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         998.26    
+Mean TTFT (ms):                          1320.37   
+Mean TPOT (ms):                          13.07     
+b11-flash-fused c=64 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         1540.07   
+Mean TTFT (ms):                          9500.80   
+Mean TPOT (ms):                          21.77     
+DONE

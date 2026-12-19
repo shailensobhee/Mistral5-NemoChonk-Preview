@@ -8,7 +8,7 @@ def chat(msgs, max_tokens=512, **kw):
     m = r["choices"][0]["message"]
     return m, r["usage"], dt
 tests = [
-    ("capital", "What is the capital of Mauritius? Answer in one word.", lambda s: "port louis" in s.lower()),
+    ("capital", "What is the capital of Mauritius? Answer in one word.", lambda s: "port louis" in s.lower().replace("-", " ")),
     ("math", "Compute 17*23. Reply with only the number.", lambda s: "391" in s),
     ("code", "Write a Python function is_prime(n). Only code.", lambda s: "def is_prime" in s),
     ("fact", "Which company makes the Instinct MI300X GPU? One word.", lambda s: "amd" in s.lower()),

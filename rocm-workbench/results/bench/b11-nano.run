@@ -1,0 +1,21 @@
+b11-nano-fused c=1 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         102.55    
+Mean TTFT (ms):                          518.21    
+Mean TPOT (ms):                          8.76      
+b11-nano-fused c=4 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         321.93    
+Mean TTFT (ms):                          809.60    
+Mean TPOT (ms):                          10.60     
+b11-nano-fused c=16 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         850.52    
+Mean TTFT (ms):                          1418.85   
+Mean TPOT (ms):                          15.53     
+b11-nano-fused c=64 rc=0
+Failed requests:                         0         
+Output token throughput (tok/s):         1522.02   
+Mean TTFT (ms):                          7421.51   
+Mean TPOT (ms):                          26.32     
+DONE
